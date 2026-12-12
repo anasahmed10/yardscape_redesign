@@ -26,6 +26,7 @@ Exit criteria:
 Goal: turn the testable workflow into a useful alpha for a limited community.
 
 Backend planning details live in [Post-MVP Backend Design](./POST_MVP_BACKEND_DESIGN.md).
+The proposed account export and deletion inventory, safeguards, and unresolved decisions live in [Account Data Plan](./ACCOUNT_DATA_PLAN.md).
 Deterministic UX states and their privacy assertions live in [Mock Scenario Catalog](./MOCK_SCENARIOS.md).
 Primary role navigation and internal route behavior live in [Shared App Shell](./APP_SHELL.md).
 Mock search, filters, map mode, and saved-state behavior live in [Shopper Discovery](./SHOPPER_DISCOVERY.md).
