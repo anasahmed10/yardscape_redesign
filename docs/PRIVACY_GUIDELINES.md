@@ -55,3 +55,5 @@ Before production launch, YardScape needs attorney-reviewed:
 - Account deletion and data retention language.
 
 Do not ship public production flows that collect real user location data without this review.
+
+For implementation evidence and launch approval gates, see the [production readiness checklist](PRODUCTION_READINESS.md).

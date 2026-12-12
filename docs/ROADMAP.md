@@ -56,6 +56,9 @@ Exit criteria:
 - Android and server CI checks run on Pull Requests.
 
 ## Phase 3: Production Readiness
+
+Track launch evidence and outstanding approvals in the [Production Readiness Checklist](PRODUCTION_READINESS.md).
+
 Goal: prepare YardScape for a public beta and store review.
 
 - Complete privacy hardening: data retention, account deletion, location access expiry, audit logs, and export/delete flows.

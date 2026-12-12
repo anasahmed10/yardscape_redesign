@@ -90,6 +90,7 @@ YardScape's trust model depends on limiting location disclosure.
 - Shoppers need report, block, reminder, and RSVP cancellation controls in the roadmap.
 - Production work must include rate limiting, abuse reporting, moderation review, audit logging for sensitive location reveal events, account deletion, and data retention policy.
 - Privacy Policy, Terms of Service, location-data disclosures, and marketplace safety language must be reviewed by qualified counsel before production launch.
+- Track production evidence and approval gates in the [Production Readiness Checklist](./docs/PRODUCTION_READINESS.md).
 
 ## Source Layout
 ```text
