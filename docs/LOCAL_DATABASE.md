@@ -1,6 +1,6 @@
 # Local PostgreSQL migration runtime
 
-The server still uses seeded, in-memory event repositories. This runtime prepares an external development PostgreSQL database with PostGIS for the upcoming schema work; it does not persist event data yet. Never use a production database or production credentials for local development.
+The server still uses seeded, in-memory event repositories. This runtime applies the initial schema to an external development PostgreSQL database with PostGIS; it does not persist event data yet. Never use a production database or production credentials for local development.
 
 ## Prerequisites
 
@@ -21,6 +21,10 @@ From the repository root, run:
 ./gradlew :server:migrateDatabase
 ```
 
-On Windows use `gradlew.bat :server:migrateDatabase`. This command connects to the configured database and applies migrations from `server/src/main/resources/db/migration`. There are currently no schema migrations; the command verifies connectivity and Flyway configuration. The initial schema is tracked separately in issue #24. Once migrations exist, run the command twice to check that the second run applies no additional migrations.
+On Windows use `gradlew.bat :server:migrateDatabase`. This command connects to the configured database and applies versioned migrations from `server/src/main/resources/db/migration`. Run the command twice to check that the second run applies no additional migrations. The first migration requires the PostGIS extension to be installed and enabled in the target database before it runs.
+
+The initial schema separates approximate discovery locations from protected exact locations. The `public_event_previews` view is a narrow public projection, not an authorization mechanism. Repositories must validate that approximate coordinates are suitably coarse and must not place private information into public text. Database roles, protected reads, authentication, audit access, and encryption remain follow-up work; do not use this schema with real user data until those controls are implemented and reviewed. RSVP visibility, private locations, reports, moderation notes, and sensitive audit metadata require restricted access.
+
+The `PostgreSQL and PostGIS migration smoke` CI job uses an isolated disposable PostGIS service without production credentials. It applies migrations twice and checks the public projection, constraints, and spatial query using synthetic data.
 
 Normal `:server:run` continues to use seeded data. Setting `YARDSCAPE_STORAGE_MODE=persistent` checks the database settings and then stops with a clear error: persistent event repositories are not implemented yet. An unknown storage mode also fails rather than silently falling back to seeded data. Migration is an explicit command and never runs automatically during seeded startup.
