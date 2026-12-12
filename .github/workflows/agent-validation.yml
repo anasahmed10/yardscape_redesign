@@ -61,6 +61,52 @@ jobs:
       - name: Run server tests
         run: bash ./gradlew --no-daemon :server:test
 
+  schema-smoke:
+    name: PostgreSQL and PostGIS migration smoke
+    runs-on: ubuntu-latest
+    services:
+      database:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_DB: yardscape_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d yardscape_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: corretto
+          java-version: "21"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Configure disposable database connection
+        run: |
+          printf 'YARDSCAPE_DB_URL=jdbc:%s://%s:%s/%s\n' postgresql 127.0.0.1 5432 yardscape_test >> "$GITHUB_ENV"
+          printf 'YARDSCAPE_DB_USER=%s\n' postgres >> "$GITHUB_ENV"
+          printf 'YARDSCAPE_DB_PASSWORD=%s\n' "$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+
+      - name: Apply migrations twice
+        run: |
+          bash ./gradlew --no-daemon :server:migrateDatabase
+          bash ./gradlew --no-daemon :server:migrateDatabase
+
+      - name: Verify privacy, constraints, and spatial query
+        env:
+          DATABASE_CONTAINER: ${{ job.services.database.id }}
+        run: docker exec -i "$DATABASE_CONTAINER" psql -U postgres -d yardscape_test -v ON_ERROR_STOP=1 < server/src/test/resources/db/schema_smoke.sql
+
   android-debug:
     name: Android debug assembly
     runs-on: ubuntu-latest
