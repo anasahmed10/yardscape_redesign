@@ -17,6 +17,18 @@ Keyboard Tab focus was visibly exercised on Browse/map-list, event detail/RSVP, 
 
 The in-app Browser did not honor native `Command`+`+` zoom shortcuts. Its supported page-scale control was exercised at exactly `2.0` on Browse, RSVP, My Finds, Host, Messages, and Account, producing a 195 × 422 visual viewport from the 390 × 844 test viewport. [`qa-73-mobile-browse-zoom-200.png`](./audit-assets/qa-73-mobile-browse-zoom-200.png) records that magnified state. This proves the exercised magnification path only, not native browser-zoom reflow conformance.
 
+## Browser map controls follow-up (#79)
+
+On December 11, 2026, Chrome with Playwright exercised the JS development app at 390 × 844 and 1440 × 900. The map interop element had obscured the Compose controls drawn over it; the JS layout now puts the controls outside that element. On mobile, panning exposed **Search this area**, selecting it cleared the pending action, and **List** switched to the event list. Selecting a marker changed its selection color. The map showed neighborhood-only marker labels and the map-provider attribution. See the [mobile map after pan](./audit-assets/79-js-mobile-map.jpg) and [desktop map](./audit-assets/79-js-desktop-map.jpg).
+
+Blocking requests to the tile host displayed the [fallback and retry control](./audit-assets/79-js-mobile-fallback.jpg); allowing requests and selecting **Retry map** restored the map and two markers. The production Wasm build was rechecked at 390 × 844: its [fallback](./audit-assets/79-wasm-mobile-fallback.jpg) and List switch rendered, and selecting List displayed the event cards. No page errors were observed; the local server returned 404 for the unprovided favicon. The fallback message now uses an opaque theme surface so neither the controls nor illustrative markers cover its text.
+
+Native Chrome 200% zoom checks on the JS and Wasm apps at a 390 × 844 viewport exposed a reflow failure: the Browse header and search controls compress into narrow columns, and the five navigation items have insufficient width. At 200%, the JS page reported an effective viewport of 195 × 422 CSS pixels. These checks do not establish successful reflow for other destinations. Full keyboard order and focus restoration, cluster interaction, corrected native zoom reflow, and final visual sign-off remain open under #79. Earlier #73 screenshots and page-scale observations above do not substitute for native zoom validation.
+
+The production bundles reported by webpack were 5.17 MiB for the JS entrypoint plus 8.25 MiB for Skiko, and 525 KiB for the Wasm JS entrypoint plus 4.42 MiB for the application Wasm and 8.25 MiB for Skiko. Webpack warned that these assets exceed its recommended size threshold.
+
+The [matched 390 × 844 comparison](./audit-assets/79-js-mobile-comparison.jpg) places the approved reference on the left and the current JS app on the right. The warm background, green selection and map-first hierarchy remain; the larger accessible controls and separate map controls/results use more vertical space, and the live map's provider attribution is more prominent. The reference uses an overlaid results sheet, which JS interop cannot render over the map. A final visual sign-off remains part of #79.
+
 ## Native accessibility and reduced-motion evidence
 
 Issue #78 used a Pixel 9 Pro AVD at an exact 390 x 844 dp override (1170 x 2532 px at 480 dpi), Android 17/API 37.1 preview, and TalkBack package version code 60201234. TalkBack touch exploration was enabled while animations were disabled (`window_animation_scale`, `transition_animation_scale`, and `animator_duration_scale` all set to `0`). The emulator was restored to its physical size, disabled accessibility state, and default animation behavior after the run.

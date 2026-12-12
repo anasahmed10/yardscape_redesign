@@ -369,7 +369,10 @@ private fun MapDiscoveryExperience(
                     onSavedToggled = onSavedToggled,
                 )
             }
-        } else if (platformMapSupportsComposeOverlay()) {
+        } else if (
+            platformMapSupportsComposeOverlay() &&
+            !usesMapFallback(platformMapCapability(), mapState.mapAvailability)
+        ) {
             val sheetLayout = mapSheetLayoutFor(mapState.sheetPosition)
             Box(modifier = Modifier.fillMaxWidth().height(450.dp)) {
                 DiscoveryMapPanel(
@@ -452,20 +455,13 @@ private fun DiscoveryMapPanel(
     bottomOverlayClearance: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val isFallback = usesMapFallback(platformMapCapability(), mapState.mapAvailability)
-    Box(
-        modifier = modifier
-            .testTag(YardScapeTestTags.DiscoveryMap)
-            .semantics { contentDescription = "Approximate neighborhood map of nearby yard sales" },
-    ) {
+    val mapSurface: @Composable (Modifier) -> Unit = { surfaceModifier ->
         if (isFallback) {
-            MapFallbackSurface(
-                state = platformState,
-                modifier = Modifier.fillMaxSize(),
-            )
+            MapFallbackSurface(state = platformState, modifier = surfaceModifier)
         } else {
             PlatformMapSurface(
                 state = platformState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = surfaceModifier,
                 onViewportChanged = onMapViewportChanged,
                 onMarkerSelected = onMapEventSelected,
                 onClusterSelected = { clusterId ->
@@ -487,78 +483,120 @@ private fun DiscoveryMapPanel(
                 },
             )
         }
-        FlowRow(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(YardScapeDesign.spacing.small),
-            horizontalArrangement = Arrangement.spacedBy(YardScapeDesign.spacing.small),
-            verticalArrangement = Arrangement.spacedBy(YardScapeDesign.spacing.small),
-        ) {
-            OutlinedButton(
-                modifier = Modifier.yardScapeInteractiveTarget(),
-                enabled = mapState.locationPermission != ApproximateLocationPermission.Requesting,
-                shape = MaterialTheme.shapes.extraLarge,
-                onClick = onUseMyLocation,
-            ) {
-                Text(compactLocationButtonLabel(mapState.locationPermission))
-            }
-            if (mapState.canSearchThisArea) {
-                Button(
-                    modifier = Modifier.yardScapeInteractiveTarget(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    onClick = onSearchThisArea,
-                ) {
-                    Text("Search this area")
-                }
-            }
-            if (isFallback && platformMapCapability() == PlatformMapCapability.Interactive) {
-                OutlinedButton(
-                    modifier = Modifier.yardScapeInteractiveTarget(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    onClick = { onMapAvailabilityChanged(MapAvailability.Loading) },
-                ) {
-                    Text("Retry map")
-                }
-            }
-        }
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(
-                    start = YardScapeDesign.spacing.small,
-                    end = YardScapeDesign.spacing.small,
-                    bottom = YardScapeDesign.spacing.small + bottomOverlayClearance,
-                ),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Surface(
-                modifier = Modifier.widthIn(max = 154.dp),
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                shadowElevation = 3.dp,
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
-                    Text("Approximate pins", style = MaterialTheme.typography.labelLarge)
-                    Text(
-                        if (isFallback) "Map unavailable · List remains usable" else "No addresses shown",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        PlatformMapStyle.OpenFreeMapLiberty.attribution,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-            }
-            DiscoveryModeSwitcher(
-                selected = DiscoveryDisplayMode.Map,
+    }
+    val panelModifier = modifier
+        .testTag(YardScapeTestTags.DiscoveryMap)
+        .semantics { contentDescription = "Approximate neighborhood map of nearby yard sales" }
+    if (platformMapSupportsComposeOverlay() && !isFallback) {
+        Box(modifier = panelModifier) {
+            mapSurface(Modifier.fillMaxSize())
+            MapPanelActions(
+                modifier = Modifier.align(Alignment.TopStart),
+                mapState = mapState,
+                isFallback = isFallback,
+                onUseMyLocation = onUseMyLocation,
+                onSearchThisArea = onSearchThisArea,
+                onMapAvailabilityChanged = onMapAvailabilityChanged,
+            )
+            MapPanelFooter(
+                modifier = Modifier.align(Alignment.BottomCenter)
+                    .padding(bottom = bottomOverlayClearance),
+                isFallback = isFallback,
                 onDisplayModeChanged = onDisplayModeChanged,
             )
         }
+    } else {
+        // WebElementView sits above the Compose canvas. Fallback content also
+        // needs its own space so controls do not obscure its message or attribution.
+        Column(modifier = panelModifier) {
+            MapPanelActions(
+                modifier = Modifier.fillMaxWidth(),
+                mapState = mapState,
+                isFallback = isFallback,
+                onUseMyLocation = onUseMyLocation,
+                onSearchThisArea = onSearchThisArea,
+                onMapAvailabilityChanged = onMapAvailabilityChanged,
+            )
+            mapSurface(Modifier.fillMaxWidth().weight(1f))
+            MapPanelFooter(
+                modifier = Modifier.fillMaxWidth(),
+                isFallback = isFallback,
+                onDisplayModeChanged = onDisplayModeChanged,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MapPanelActions(
+    modifier: Modifier,
+    mapState: MapDiscoveryState,
+    isFallback: Boolean,
+    onUseMyLocation: () -> Unit,
+    onSearchThisArea: () -> Unit,
+    onMapAvailabilityChanged: (MapAvailability) -> Unit,
+) {
+    FlowRow(
+        modifier = modifier.padding(YardScapeDesign.spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(YardScapeDesign.spacing.small),
+        verticalArrangement = Arrangement.spacedBy(YardScapeDesign.spacing.small),
+    ) {
+        OutlinedButton(
+            modifier = Modifier.yardScapeInteractiveTarget(),
+            enabled = mapState.locationPermission != ApproximateLocationPermission.Requesting,
+            shape = MaterialTheme.shapes.extraLarge,
+            onClick = onUseMyLocation,
+        ) { Text(compactLocationButtonLabel(mapState.locationPermission)) }
+        if (mapState.canSearchThisArea) {
+            Button(
+                modifier = Modifier.yardScapeInteractiveTarget(),
+                shape = MaterialTheme.shapes.extraLarge,
+                onClick = onSearchThisArea,
+            ) { Text("Search this area") }
+        }
+        if (isFallback && platformMapCapability() == PlatformMapCapability.Interactive) {
+            OutlinedButton(
+                modifier = Modifier.yardScapeInteractiveTarget(),
+                shape = MaterialTheme.shapes.extraLarge,
+                onClick = { onMapAvailabilityChanged(MapAvailability.Loading) },
+            ) { Text("Retry map") }
+        }
+    }
+}
+
+@Composable
+private fun MapPanelFooter(
+    modifier: Modifier,
+    isFallback: Boolean,
+    onDisplayModeChanged: (DiscoveryDisplayMode) -> Unit,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(YardScapeDesign.spacing.small),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Surface(
+            modifier = Modifier.widthIn(max = 154.dp),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+            shadowElevation = 3.dp,
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+                Text("Approximate pins", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    if (isFallback) "Map unavailable · List remains usable" else "No addresses shown",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    PlatformMapStyle.OpenFreeMapLiberty.attribution,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+        DiscoveryModeSwitcher(selected = DiscoveryDisplayMode.Map, onDisplayModeChanged = onDisplayModeChanged)
     }
 }
 

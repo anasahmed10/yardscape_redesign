@@ -6,7 +6,7 @@ YardScape map discovery displays only neighborhood-level public areas. `PublicMa
 
 - Android and iOS use MapLibre Compose, while JS uses MapLibre's JS bindings directly with accessible DOM markers. This avoids the Compose library's currently unimplemented JS source/layer APIs while keeping the same OpenFreeMap Liberty style and shared discovery state.
 - Wasm uses the same Browse layout with a non-interactive illustrated fallback and complete list results.
-- Android and iOS keep the draggable results sheet over the map. JS attaches the same draggable sheet immediately below the interactive map because Compose web interop elements render above the Compose canvas.
+- Android and iOS keep the draggable results sheet and controls over the interactive map. JS places the map controls and results sheet outside the interactive map because Compose web interop elements render above the Compose canvas. The fallback also places controls and results outside the map so its message and attribution stay visible.
 - The map style and attribution are centralized in `YardScapeConfig`. The development default is `https://tiles.openfreemap.org/styles/liberty`.
 - OpenFreeMap is approved only for mock-production development. Tile hosting, quotas, caching, and launch SLA require a separate production review.
 

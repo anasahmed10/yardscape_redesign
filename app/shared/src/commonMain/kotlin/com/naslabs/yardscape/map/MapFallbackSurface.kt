@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,12 +39,18 @@ fun MapFallbackSurface(
                 drawCircle(Color.White, 4.dp.toPx(), center)
             }
         }
-        Text(
-            "Map unavailable. All nearby sales remain available in the list.",
-            Modifier.align(Alignment.Center).padding(24.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold,
-        )
+        Surface(
+            modifier = Modifier.align(Alignment.Center).padding(24.dp),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surface,
+        ) {
+            Text(
+                "Map unavailable. All nearby sales remain available in the list.",
+                Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
         Text(
             style.attribution,
             Modifier.align(Alignment.BottomEnd).padding(8.dp),
