@@ -7,7 +7,7 @@ For each gate, create focused follow-up issues, assign an owner, and attach evid
 ## Privacy And Location Access
 
 - [ ] Inventory personal and sensitive data by source, purpose, storage location, access role, sharing, and retention; include addresses, coordinates, access instructions, photos, messages, reports, RSVP records, device data, and logs. **Approval: maintainer and counsel.**
-- [ ] Verify public lists, details, search, map results, caches, logs, analytics, screenshots, accessibility output, and errors contain approximate area only; cover exact addresses, precise coordinates, instructions, phone numbers, and attendee lists in regression tests.
+- [ ] Verify location information on public lists, details, search, map results, caches, screenshots, accessibility output, and errors is limited to approximate area; verify logs and analytics omit protected location data. Cover exact addresses, precise coordinates, instructions, phone numbers, and attendee lists in regression tests.
 - [ ] Verify exact location is returned only through an authorized protected flow after an accepted RSVP or explicit valid grant. Test expiry, cancellation, RSVP cancellation, removal, revocation, blocking, and session loss against both server responses and rendered state.
 - [ ] Verify host controls for hiding and cancelling events, limiting attendance, reviewing RSVPs, and revoking access; verify shopper cancellation, reporting, and blocking. Record any required limitations before launch.
 - [ ] Review encryption in transit and at rest, key custody and rotation, backup access, and least-privilege access to private locations. Record the chosen controls and security review. **Approval: maintainer.**
