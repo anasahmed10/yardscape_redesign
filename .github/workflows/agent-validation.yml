@@ -107,6 +107,11 @@ jobs:
           DATABASE_CONTAINER: ${{ job.services.database.id }}
         run: docker exec -i "$DATABASE_CONTAINER" psql -U postgres -d yardscape_test -v ON_ERROR_STOP=1 < server/src/test/resources/db/schema_smoke.sql
 
+      - name: Exercise persistent authentication lifecycle
+        env:
+          YARDSCAPE_AUTH_TEST: "1"
+        run: bash ./gradlew --no-daemon :server:test --tests '*DevelopmentAuthIntegrationTest' --rerun-tasks
+
   android-debug:
     name: Android debug assembly
     runs-on: ubuntu-latest

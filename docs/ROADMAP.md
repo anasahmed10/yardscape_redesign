@@ -38,6 +38,7 @@ The completed responsive flow review and accessibility evidence live in [Mock Fl
 The validated repository methods, DTO boundaries, errors, and privacy invariants live in [Backend Contract Freeze](./BACKEND_CONTRACT_FREEZE.md).
 
 - Replace the mock account/session controller with reviewed email or phone authentication while preserving anonymous browsing, explicit expiry, and protected-state clearing.
+- A loopback-only fake server authentication foundation is available for development (see [development authentication](DEVELOPMENT_AUTH.md)); verified delivery, client integration, and protected event routes remain follow-up work.
 - Add persistence with PostgreSQL and PostGIS for radius, neighborhood, and map-style searches.
 - The local Flyway runtime and initial schema are available (see [local database setup](LOCAL_DATABASE.md)); persistent repositories and production access controls remain ahead.
 - Add Ktor Client networking in shared code and replace seeded data with API-backed repositories.

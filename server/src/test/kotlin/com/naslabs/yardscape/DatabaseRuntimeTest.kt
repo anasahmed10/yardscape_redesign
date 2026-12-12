@@ -19,6 +19,18 @@ class DatabaseRuntimeTest {
     }
 
     @Test
+    fun developmentAuthRequiresExplicitOptInAndValidLocalKey() {
+        assertEquals(null, developmentAuthConfig(emptyMap()))
+        assertFailsWith<IllegalStateException> { developmentAuthConfig(mapOf("YARDSCAPE_DEV_AUTH" to "enabled")) }
+        assertFailsWith<IllegalStateException> {
+            developmentAuthConfig(validConfig + mapOf("YARDSCAPE_DEV_AUTH" to "enabled", "YARDSCAPE_DEV_AUTH_KEY" to "short"))
+        }
+        assertFailsWith<IllegalStateException> { developmentAuthConfig(mapOf("YARDSCAPE_DEV_AUTH" to "typo")) }
+        val config = developmentAuthConfig(validConfig + mapOf("YARDSCAPE_DEV_AUTH" to "enabled", "YARDSCAPE_DEV_AUTH_KEY" to "a".repeat(32)))
+        assertEquals("local-user", config?.database?.user)
+    }
+
+    @Test
     fun migrationRequiresEachDatabaseSettingAndRejectsNonPostgresUrls() {
         for (name in validConfig.keys) {
             val error = assertFailsWith<IllegalArgumentException> { DatabaseConfig.fromEnvironment(validConfig - name) }

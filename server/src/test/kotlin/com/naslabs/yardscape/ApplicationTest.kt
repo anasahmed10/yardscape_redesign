@@ -9,6 +9,13 @@ import kotlin.test.*
 class ApplicationTest {
 
     @Test
+    fun developmentAuthenticationIsUnavailableByDefault() = testApplication {
+        application { module() }
+        val response = client.post("/auth/challenges")
+        assertEquals(HttpStatusCode.ServiceUnavailable, response.status)
+    }
+
+    @Test
     fun testRoot() = testApplication {
         application {
             module()
