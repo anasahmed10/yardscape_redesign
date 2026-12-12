@@ -38,7 +38,7 @@ The validated repository methods, DTO boundaries, errors, and privacy invariants
 
 - Replace the mock account/session controller with reviewed email or phone authentication while preserving anonymous browsing, explicit expiry, and protected-state clearing.
 - Add persistence with PostgreSQL and PostGIS for radius, neighborhood, and map-style searches.
-- Add database migrations with Flyway.
+- The local Flyway migration runtime is available; add the initial persistent schema next (see [local database setup](LOCAL_DATABASE.md)).
 - Add Ktor Client networking in shared code and replace seeded data with API-backed repositories.
 - Add host RSVP approval mode, attendee caps, RSVP revocation, and exact-address expiry after event end.
 - Add event photo uploads with moderation-ready storage paths.
