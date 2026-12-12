@@ -1,5 +1,7 @@
 package com.naslabs.yardscape
 
+import android.app.UiAutomation
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
 import com.naslabs.yardscape.data.SeededYardSaleData
 import com.naslabs.yardscape.ui.AppDataAvailability
 import com.naslabs.yardscape.ui.DiscoveryDisplayMode
@@ -32,12 +35,78 @@ import com.naslabs.yardscape.ui.HostAttendancePolicy
 import com.naslabs.yardscape.ui.HostAttendeeAction
 import com.naslabs.yardscape.ui.HostAttendanceState
 import com.naslabs.yardscape.ui.PendingHostAttendeeAction
+import com.naslabs.yardscape.ui.SeededAttendeeIds
 import org.junit.Rule
 import org.junit.Test
 
 class MarketplaceAccessibilityTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun revokedAccessRemovesRenderedProtectedLocation() =
+        assertPrivacyClosingTransition("Access revoked") { it.revokeRsvpAccess(PRIVACY_EVENT) }
+
+    @Test
+    fun cancelledRsvpRemovesRenderedProtectedLocation() =
+        assertPrivacyClosingTransition("Approximate area only") {
+            it.requestRsvpCancellation(PRIVACY_EVENT) && it.confirmRsvpCancellation()
+        }
+
+    @Test
+    fun expiredAccessRemovesRenderedProtectedLocation() =
+        assertPrivacyClosingTransition("Location access expired") { it.expireRsvpAccess(PRIVACY_EVENT) }
+
+    @Test
+    fun blockedHostRemovesRenderedProtectedLocation() =
+        assertPrivacyClosingTransition("Protected location unavailable") { it.blockHostForEvent(PRIVACY_EVENT) }
+
+    private fun assertPrivacyClosingTransition(
+        replacementStatus: String,
+        transition: (YardScapeAppState) -> Boolean,
+    ) {
+        val appState = YardScapeAppState(shopperId = SeededAttendeeIds.Accepted)
+        appState.openEvent(PRIVACY_EVENT)
+        composeRule.setContent { App(appState) }
+        composeRule.onNodeWithTag(YardScapeTestTags.EventDetailScreen)
+            .performScrollToNode(hasTestTag(YardScapeTestTags.DirectionsAction))
+        composeRule.onNodeWithTag(YardScapeTestTags.ExactLocationContent)
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag(YardScapeTestTags.DirectionsAction).assertIsDisplayed()
+        composeRule.onNodeWithText("123 Cedar Street", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("side gate", substring = true).assertIsDisplayed()
+        val uiAutomation = InstrumentationRegistry.getInstrumentation()
+            .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        check(checkNotNull(uiAutomation.rootInActiveWindow).containsAccessibilityText("123 Cedar Street")) {
+            "Protected location missing from the Android accessibility tree before transition"
+        }
+
+        composeRule.runOnIdle { check(transition(appState)) }
+
+        composeRule.onAllNodesWithTag(YardScapeTestTags.ExactLocationContent).assertCountEquals(0)
+        composeRule.onAllNodesWithTag(YardScapeTestTags.DirectionsAction).assertCountEquals(0)
+        composeRule.onAllNodesWithText("123 Cedar Street", substring = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText("side gate", substring = true).assertCountEquals(0)
+        composeRule.onNodeWithText(replacementStatus).assertIsDisplayed()
+        composeRule.onNodeWithTag(YardScapeTestTags.LocationAccessPanel).assert(hasPoliteLiveRegion())
+        val accessibilityRoot = checkNotNull(uiAutomation.rootInActiveWindow)
+        listOf("123 Cedar Street", "side gate", "Directions").forEach { sensitiveText ->
+            check(!accessibilityRoot.containsAccessibilityText(sensitiveText)) {
+                "Protected content remained in the Android accessibility tree after transition"
+            }
+        }
+        check(accessibilityRoot.containsAccessibilityText(replacementStatus)) {
+            "Replacement status missing from the Android accessibility tree"
+        }
+    }
+
+    private companion object {
+        const val PRIVACY_EVENT = SeededYardSaleData.FAMILY_GARAGE_EVENT_ID
+    }
+
+    private fun AccessibilityNodeInfo.containsAccessibilityText(text: String): Boolean =
+        this.text?.contains(text) == true || contentDescription?.contains(text) == true ||
+            (0 until childCount).any { index -> getChild(index)?.containsAccessibilityText(text) == true }
 
     @Test
     fun mapResultsSheetNamesItsStateAndProvidesKeyboardAccessibleActions() {
