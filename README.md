@@ -131,7 +131,7 @@ The Ktor API separates public event data from protected location data:
 
 The roadmap lives in [docs/ROADMAP.md](./docs/ROADMAP.md). Post-MVP backend planning lives in [docs/POST_MVP_BACKEND_DESIGN.md](./docs/POST_MVP_BACKEND_DESIGN.md).
 
-Near-term priorities include persistence with PostgreSQL/PostGIS, Flyway migrations, shared Ktor Client networking, RSVP review controls, reveal audit logs, abuse reporting, and iOS/web compatibility checks.
+Near-term priorities include persistent PostgreSQL/PostGIS repositories, Flyway schema migrations, shared Ktor Client networking, RSVP review controls, reveal audit logs, abuse reporting, and iOS/web compatibility checks. See [local database setup](docs/LOCAL_DATABASE.md) for the development migration runtime.
 
 ## Agent Notes
 
