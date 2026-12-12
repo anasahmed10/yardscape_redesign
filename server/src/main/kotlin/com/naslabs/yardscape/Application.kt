@@ -8,13 +8,35 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 
 fun main() {
-    validateStorageMode(System.getenv())
-    embeddedServer(Netty, port = 8080, host = "0.0.0.0", module = Application::module)
+    val environment = System.getenv()
+    validateStorageMode(environment)
+    val config = developmentAuthConfig(environment)
+    val devAuth = config?.let { DevelopmentAuthService(it.database) }
+    val devKey = config?.devKey
+    val host = if (devAuth != null) "127.0.0.1" else "0.0.0.0"
+    embeddedServer(Netty, port = 8080, host = host) { module(devAuth, devKey) }
         .start(wait = true)
 }
 
-fun Application.module() {
+internal class DevelopmentAuthConfig(val database: DatabaseConfig, val devKey: String)
+
+internal fun developmentAuthConfig(environment: Map<String, String>): DevelopmentAuthConfig? =
+    when (environment["YARDSCAPE_DEV_AUTH"] ?: "disabled") {
+        "disabled" -> null
+        "enabled" -> {
+            val key = environment["YARDSCAPE_DEV_AUTH_KEY"]
+                ?.takeIf { it.matches(Regex("^[A-Za-z0-9_-]{32,128}$")) }
+                ?: error("YARDSCAPE_DEV_AUTH_KEY must be 32–128 URL-safe characters")
+            DevelopmentAuthConfig(DatabaseConfig.fromEnvironment(environment), key)
+        }
+        else -> error("YARDSCAPE_DEV_AUTH must be enabled or disabled")
+    }
+
+fun Application.module() = module(null, null)
+
+internal fun Application.module(auth: DevelopmentAuthService?, devKey: String?) {
     routing {
+        developmentAuthRoutes(auth, devKey)
         get("/") {
             call.respondText(sayHello("Ktor"))
         }

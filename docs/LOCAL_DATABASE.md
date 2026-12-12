@@ -27,4 +27,6 @@ The initial schema separates approximate discovery locations from protected exac
 
 The `PostgreSQL and PostGIS migration smoke` CI job uses an isolated disposable PostGIS service without production credentials. It applies migrations twice and checks the public projection, constraints, and spatial query using synthetic data.
 
+For the opt-in, loopback-only fake authentication flow, see [development authentication](DEVELOPMENT_AUTH.md). It does not secure the seeded event APIs or provide production identity.
+
 Normal `:server:run` continues to use seeded data. Setting `YARDSCAPE_STORAGE_MODE=persistent` checks the database settings and then stops with a clear error: persistent event repositories are not implemented yet. An unknown storage mode also fails rather than silently falling back to seeded data. Migration is an explicit command and never runs automatically during seeded startup.
