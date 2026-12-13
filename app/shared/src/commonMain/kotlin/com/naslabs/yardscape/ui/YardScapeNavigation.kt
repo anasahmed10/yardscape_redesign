@@ -844,6 +844,7 @@ class YardScapeAppState(
         directionsEventId = null
         val cancellationCompleted = cancelled.status == RsvpStatus.CANCELLED
         if (cancellationCompleted) {
+            locationAccessRevision++
             exitMatchingRsvp(eventId)
             synchronizeMessagingComposer()
         }
