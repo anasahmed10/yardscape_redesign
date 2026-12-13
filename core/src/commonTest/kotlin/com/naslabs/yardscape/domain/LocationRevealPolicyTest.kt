@@ -8,6 +8,19 @@ import kotlin.test.assertTrue
 
 class LocationRevealPolicyTest {
     @Test
+    fun revealDecisionCanBeMadeWithoutLoadingProtectedLocation() {
+        fun allowed(status: EventStatus, end: Long, rsvp: Rsvp?) =
+            LocationRevealPolicy.canRevealExactLocation(EVENT_ID, status, end, rsvp, NOW)
+
+        assertTrue(allowed(EventStatus.PUBLISHED, END, acceptedRsvp()))
+        assertFalse(allowed(EventStatus.CANCELLED, END, acceptedRsvp()))
+        assertFalse(allowed(EventStatus.PUBLISHED, NOW, acceptedRsvp()))
+        assertFalse(allowed(EventStatus.PUBLISHED, END, null))
+        assertFalse(allowed(EventStatus.PUBLISHED, END, rsvp(RsvpStatus.ACCEPTED, LocationVisibility.REVOKED)))
+        assertFalse(allowed(EventStatus.PUBLISHED, END, rsvp(RsvpStatus.ACCEPTED, LocationVisibility.RSVP_ACCEPTED, "another")))
+        assertFalse(LocationRevealPolicy.canRevealExactLocation(EVENT_ID, EventStatus.PUBLISHED, END, acceptedRsvp(), NOW, blocked = true))
+    }
+    @Test
     fun publicPreviewUsesApproximateLocationOnly() {
         val preview = event().toPublicPreview()
 

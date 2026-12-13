@@ -52,10 +52,9 @@ class DatabaseRuntimeTest {
             validateStorageMode(mapOf("YARDSCAPE_STORAGE_MODE" to "persistent"))
         }
         assertContains(missing.message.orEmpty(), "YARDSCAPE_DB_URL")
-        val unsupported = assertFailsWith<IllegalStateException> {
-            validateStorageMode(validConfig + ("YARDSCAPE_STORAGE_MODE" to "persistent"))
-        }
-        assertContains(unsupported.message.orEmpty(), "not implemented")
+        validateStorageMode(validConfig + ("YARDSCAPE_STORAGE_MODE" to "persistent"))
+        assertFailsWith<IllegalStateException> { persistentStorageConfig(validConfig + ("YARDSCAPE_STORAGE_MODE" to "persistent"), false) }
+        assertEquals("local-user", persistentStorageConfig(validConfig + ("YARDSCAPE_STORAGE_MODE" to "persistent"), true)?.user)
         assertFailsWith<IllegalStateException> { validateStorageMode(mapOf("YARDSCAPE_STORAGE_MODE" to "typo")) }
     }
 }

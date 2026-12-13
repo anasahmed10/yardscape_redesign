@@ -1,6 +1,6 @@
 # Local PostgreSQL migration runtime
 
-The server still uses seeded, in-memory event repositories. This runtime applies the initial schema to an external development PostgreSQL database with PostGIS; it does not persist event data yet. Never use a production database or production credentials for local development.
+The server defaults to seeded, in-memory events. An opt-in local development mode persists events and RSVPs in PostgreSQL/PostGIS. Never use a production database, production credentials, or real user data for this mode.
 
 ## Prerequisites
 
@@ -23,10 +23,12 @@ From the repository root, run:
 
 On Windows use `gradlew.bat :server:migrateDatabase`. This command connects to the configured database and applies versioned migrations from `server/src/main/resources/db/migration`. Run the command twice to check that the second run applies no additional migrations. The first migration requires the PostGIS extension to be installed and enabled in the target database before it runs.
 
-The initial schema separates approximate discovery locations from protected exact locations. The `public_event_previews` view is a narrow public projection, not an authorization mechanism. Repositories must validate that approximate coordinates are suitably coarse and must not place private information into public text. Database roles, protected reads, authentication, audit access, and encryption remain follow-up work; do not use this schema with real user data until those controls are implemented and reviewed. RSVP visibility, private locations, reports, moderation notes, and sensitive audit metadata require restricted access.
+The initial schema separates approximate discovery locations from protected exact locations. The `public_event_previews` view is a narrow public projection, not an authorization mechanism. Repositories must validate that approximate coordinates are suitably coarse and must not place private information into public text. Production database roles, real authentication, audit access, and encryption remain follow-up work; do not use this schema with real user data until those controls are implemented and reviewed. RSVP visibility, private locations, reports, moderation notes, and sensitive audit metadata require restricted access.
 
 The `PostgreSQL and PostGIS migration smoke` CI job uses an isolated disposable PostGIS service without production credentials. It applies migrations twice and checks the public projection, constraints, and spatial query using synthetic data.
 
 For the opt-in, loopback-only fake authentication flow, see [development authentication](DEVELOPMENT_AUTH.md). It does not secure the seeded event APIs or provide production identity.
 
-Normal `:server:run` continues to use seeded data. Setting `YARDSCAPE_STORAGE_MODE=persistent` checks the database settings and then stops with a clear error: persistent event repositories are not implemented yet. An unknown storage mode also fails rather than silently falling back to seeded data. Migration is an explicit command and never runs automatically during seeded startup.
+Normal `:server:run` continues to use seeded data. To use persistent mode, set `YARDSCAPE_STORAGE_MODE=persistent` along with the database settings and explicitly enable the loopback-only development auth described above. Persistent mode refuses to start without that authentication, and an unknown storage mode fails rather than silently falling back to seeded data. Migration is an explicit command and never runs automatically on startup.
+
+Persistent public reads use only the public projection; authenticated RSVP, reveal, host edit, cancellation, and host listing derive identity from the session. RSVP auto-accept remains a testing shortcut; existing revoked or cancelled grants cannot be reopened by submitting again. Host draft creation and updates currently cover the existing MVP title/description interface only. There is no persistent publish or protected-location editor in this ticket; use synthetic database fixtures to exercise published events until those workflows are implemented. Do not put protected addresses or personal data in public titles or descriptions. The app still uses seeded data until the separate client-integration tickets land.

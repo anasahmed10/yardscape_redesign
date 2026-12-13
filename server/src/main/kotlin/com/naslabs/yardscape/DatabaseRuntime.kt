@@ -21,10 +21,7 @@ internal class DatabaseConfig(val url: String, val user: String, val password: S
 internal fun validateStorageMode(environment: Map<String, String>) {
     when (val mode = environment["YARDSCAPE_STORAGE_MODE"] ?: "seeded") {
         "seeded" -> Unit
-        "persistent" -> {
-            DatabaseConfig.fromEnvironment(environment)
-            error("Persistent event repositories are not implemented yet; use YARDSCAPE_STORAGE_MODE=seeded")
-        }
+        "persistent" -> { DatabaseConfig.fromEnvironment(environment) }
         else -> error("Unknown YARDSCAPE_STORAGE_MODE: $mode (expected seeded or persistent)")
     }
 }

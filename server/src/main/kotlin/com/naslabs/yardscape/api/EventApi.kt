@@ -287,7 +287,7 @@ private fun YardSaleEvent.toPublicDetailDto(): PublicEventDetailDto =
         status = status.name,
     )
 
-private fun ExactAddress.toProtectedDto(): ProtectedLocationDto =
+internal fun ExactAddress.toProtectedDto(): ProtectedLocationDto =
     ProtectedLocationDto(
         streetAddress = streetAddress,
         unit = unit,
@@ -299,7 +299,7 @@ private fun ExactAddress.toProtectedDto(): ProtectedLocationDto =
         accessInstructions = accessInstructions,
     )
 
-private fun Rsvp.toDto(): RsvpDto =
+internal fun Rsvp.toDto(): RsvpDto =
     RsvpDto(
         eventId = eventId,
         shopperId = shopperId,
@@ -307,7 +307,7 @@ private fun Rsvp.toDto(): RsvpDto =
         locationVisibility = locationVisibility.name,
     )
 
-private fun PublicEventPreviewDto.toJson(): String =
+internal fun PublicEventPreviewDto.toJson(): String =
     jsonObject(
         "id" to id.json(),
         "title" to title.json(),
@@ -321,7 +321,7 @@ private fun PublicEventPreviewDto.toJson(): String =
         "status" to status.json(),
     )
 
-private fun PublicEventDetailDto.toJson(): String =
+internal fun PublicEventDetailDto.toJson(): String =
     jsonObject(
         "id" to id.json(),
         "title" to title.json(),
@@ -338,7 +338,7 @@ private fun PublicEventDetailDto.toJson(): String =
         "status" to status.json(),
     )
 
-private fun ProtectedLocationDto.toJson(): String =
+internal fun ProtectedLocationDto.toJson(): String =
     jsonObject(
         "streetAddress" to streetAddress.json(),
         "unit" to unit.jsonOrNull(),
@@ -350,7 +350,7 @@ private fun ProtectedLocationDto.toJson(): String =
         "accessInstructions" to accessInstructions.jsonOrNull(),
     )
 
-private fun RsvpDto.toJson(): String =
+internal fun RsvpDto.toJson(): String =
     jsonObject(
         "eventId" to eventId.json(),
         "shopperId" to shopperId.json(),
@@ -358,7 +358,7 @@ private fun RsvpDto.toJson(): String =
         "locationVisibility" to locationVisibility.json(),
     )
 
-private suspend fun ApplicationCall.respondJson(json: String, status: HttpStatusCode = HttpStatusCode.OK) {
+internal suspend fun ApplicationCall.respondJson(json: String, status: HttpStatusCode = HttpStatusCode.OK) {
     respondText(json, ContentType.Application.Json, status)
 }
 
@@ -394,7 +394,7 @@ private fun String.json(): String =
                 '\n' -> append("\\n")
                 '\r' -> append("\\r")
                 '\t' -> append("\\t")
-                else -> append(char)
+                else -> if (char.code < 0x20) append("\\u" + char.code.toString(16).padStart(4, '0')) else append(char)
             }
         }
         append('"')
@@ -403,7 +403,7 @@ private fun String.json(): String =
 private fun String?.jsonOrNull(): String =
     this?.json() ?: "null"
 
-private fun <T> Iterable<T>.toJsonArray(render: (T) -> String): String =
+internal fun <T> Iterable<T>.toJsonArray(render: (T) -> String): String =
     joinToString(prefix = "[", postfix = "]") { render(it) }
 
 private fun seededEvents(): List<YardSaleEvent> =
