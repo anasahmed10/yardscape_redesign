@@ -5,11 +5,22 @@ object LocationRevealPolicy {
         event: YardSaleEvent,
         rsvp: Rsvp?,
         nowEpochMillis: Long,
+        blocked: Boolean = false,
+    ): Boolean = canRevealExactLocation(event.id, event.status, event.saleWindow.endsAtEpochMillis, rsvp, nowEpochMillis, blocked)
+
+    /** Decide access using public event state before loading any protected location. */
+    fun canRevealExactLocation(
+        eventId: String,
+        status: EventStatus,
+        endsAtEpochMillis: Long,
+        rsvp: Rsvp?,
+        nowEpochMillis: Long,
+        blocked: Boolean = false,
     ): Boolean =
-        event.status == EventStatus.PUBLISHED &&
-            !event.saleWindow.hasEnded(nowEpochMillis) &&
+        !blocked && status == EventStatus.PUBLISHED &&
+            nowEpochMillis < endsAtEpochMillis &&
             rsvp != null &&
-            rsvp.eventId == event.id &&
+            rsvp.eventId == eventId &&
             rsvp.status == RsvpStatus.ACCEPTED &&
             rsvp.locationVisibility == LocationVisibility.RSVP_ACCEPTED
 

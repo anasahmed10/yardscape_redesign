@@ -66,7 +66,7 @@ internal fun Route.developmentAuthRoutes(auth: DevelopmentAuthService?, devKey: 
 internal fun ApplicationCall.authenticatedUser(auth: DevelopmentAuthService): UUID? =
     bearerToken()?.let(auth::authenticatedUser)
 
-private fun ApplicationCall.bearerToken(): String? {
+internal fun ApplicationCall.bearerToken(): String? {
     val authorization = request.header(HttpHeaders.Authorization) ?: return null
     return if (authorization.startsWith("Bearer ", ignoreCase = true)) authorization.substring(7) else null
 }

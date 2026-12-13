@@ -131,16 +131,20 @@ internal class DevelopmentAuthService(
 
     fun authenticatedUser(accessToken: String): UUID? {
         if (!TOKEN.matches(accessToken)) return null
+        return connection().use { db -> authenticatedUser(db, accessToken, false) }
+    }
+
+    /** A protected read can retain these row locks through its authorization transaction. */
+    internal fun authenticatedUser(db: Connection, accessToken: String, lock: Boolean): UUID? {
+        if (!TOKEN.matches(accessToken)) return null
         val now = Timestamp.from(clock.instant())
-        return connection().use { db ->
-            db.prepareStatement("""
+        return db.prepareStatement("""
                 SELECT s.user_id FROM sessions s JOIN users u ON u.id = s.user_id
                 WHERE s.access_token_hash = ? AND s.revoked_at IS NULL AND s.access_expires_at > ? AND s.expires_at > ?
                   AND u.disabled_at IS NULL AND u.deleted_at IS NULL
-            """.trimIndent()).use { sql ->
-                sql.setString(1, hash(accessToken)); sql.setTimestamp(2, now); sql.setTimestamp(3, now)
-                sql.executeQuery().use { rows -> if (rows.next()) rows.getObject(1, UUID::class.java) else null }
-            }
+            """.trimIndent() + if (lock) " FOR SHARE OF s,u" else "").use { sql ->
+            sql.setString(1, hash(accessToken)); sql.setTimestamp(2, now); sql.setTimestamp(3, now)
+            sql.executeQuery().use { rows -> if (rows.next()) rows.getObject(1, UUID::class.java) else null }
         }
     }
 
