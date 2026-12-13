@@ -11,6 +11,12 @@ internal enum class BrowseMarketplaceLayout {
 internal fun browseMarketplaceLayoutFor(width: Dp): BrowseMarketplaceLayout =
     if (width >= 760.dp) BrowseMarketplaceLayout.Expanded else BrowseMarketplaceLayout.Compact
 
+internal fun browseControlsStacked(width: Dp): Boolean = width < 280.dp
+
+internal fun marketplaceNavigationRowsFor(width: Dp): List<List<YardScapePrimaryDestination>> =
+    if (width < 296.dp) YardScapePrimaryDestination.entries.chunked(3)
+    else listOf(YardScapePrimaryDestination.entries.toList())
+
 internal fun marketplaceNavigationLabelFor(
     destination: YardScapePrimaryDestination,
     layout: BrowseMarketplaceLayout,

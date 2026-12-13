@@ -8,6 +8,20 @@ import kotlin.test.assertTrue
 
 class ShopperBrowsePresentationTest {
     @Test
+    fun narrowBrowseStacksControlsAndKeepsNavigationDestinationsInOrder() {
+        assertTrue(browseControlsStacked(195.dp))
+        assertTrue(browseControlsStacked(279.dp))
+        assertFalse(browseControlsStacked(280.dp))
+        assertFalse(browseControlsStacked(320.dp))
+        val narrowRows = marketplaceNavigationRowsFor(195.dp)
+        assertEquals(listOf(3, 2), narrowRows.map { it.size })
+        assertEquals(YardScapePrimaryDestination.entries.toList(), narrowRows.flatten())
+        assertEquals(listOf(3, 2), marketplaceNavigationRowsFor(295.dp).map { it.size })
+        assertEquals(listOf(5), marketplaceNavigationRowsFor(296.dp).map { it.size })
+        assertEquals(listOf(YardScapePrimaryDestination.entries.toList()), marketplaceNavigationRowsFor(320.dp))
+    }
+
+    @Test
     fun approvedMarketplaceChromeUsesCompactAndExpandedLayoutsAtSharedBreakpoint() {
         assertEquals(BrowseMarketplaceLayout.Compact, browseMarketplaceLayoutFor(390.dp))
         assertEquals(BrowseMarketplaceLayout.Compact, browseMarketplaceLayoutFor(759.dp))

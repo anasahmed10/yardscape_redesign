@@ -208,31 +208,48 @@ private fun DiscoveryControls(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(YardScapeDesign.spacing.small),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(YardScapeDesign.spacing.small),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 52.dp)
-                    .semantics { contentDescription = "Search sales" },
-                value = state.filters.query,
-                onValueChange = onQueryChanged,
-                placeholder = { Text("Search neighborhoods") },
-                leadingIcon = {
-                    Icon(imageVector = SearchIcon, contentDescription = null)
-                },
-                shape = MaterialTheme.shapes.extraLarge,
-                singleLine = true,
-            )
-            OutlinedButton(
-                modifier = Modifier.heightIn(min = 52.dp),
-                shape = MaterialTheme.shapes.extraLarge,
-                onClick = { showMoreFilters = !showMoreFilters },
-            ) {
-                Text(if (showMoreFilters) "Less" else "Filters")
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val stacked = browseControlsStacked(maxWidth)
+            val searchField: @Composable (Modifier) -> Unit = { fieldModifier ->
+                OutlinedTextField(
+                    modifier = fieldModifier
+                        .heightIn(min = 52.dp)
+                        .semantics { contentDescription = "Search sales" },
+                    value = state.filters.query,
+                    onValueChange = onQueryChanged,
+                    placeholder = {
+                        Text(
+                            if (stacked) "Search" else "Search neighborhoods",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    leadingIcon = { Icon(imageVector = SearchIcon, contentDescription = null) },
+                    shape = MaterialTheme.shapes.extraLarge,
+                    singleLine = true,
+                )
+            }
+            val filtersButton: @Composable (Modifier) -> Unit = { buttonModifier ->
+                OutlinedButton(
+                    modifier = buttonModifier.heightIn(min = 52.dp),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    onClick = { showMoreFilters = !showMoreFilters },
+                ) { Text(if (showMoreFilters) "Less" else "Filters") }
+            }
+            if (stacked) {
+                Column(verticalArrangement = Arrangement.spacedBy(YardScapeDesign.spacing.small)) {
+                    searchField(Modifier.fillMaxWidth())
+                    filtersButton(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(YardScapeDesign.spacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    searchField(Modifier.weight(1f))
+                    filtersButton(Modifier)
+                }
             }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(YardScapeDesign.spacing.small)) {
@@ -570,10 +587,11 @@ private fun MapPanelFooter(
     isFallback: Boolean,
     onDisplayModeChanged: (DiscoveryDisplayMode) -> Unit,
 ) {
-    Row(
+    FlowRow(
         modifier = modifier.fillMaxWidth().padding(YardScapeDesign.spacing.small),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Bottom,
+        verticalArrangement = Arrangement.spacedBy(YardScapeDesign.spacing.small),
+        itemVerticalAlignment = Alignment.Bottom,
     ) {
         Surface(
             modifier = Modifier.widthIn(max = 154.dp),
@@ -808,67 +826,72 @@ private fun CompactMapResultCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         onClick = onSelect,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = YardScapeDesign.spacing.small),
-            horizontalArrangement = Arrangement.spacedBy(YardScapeDesign.spacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(modifier = Modifier.width(126.dp)) {
-                ShopperEventArtwork(
-                    presentation = event.toShopperEventArtworkPresentation(),
-                    height = 106.dp,
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val narrow = browseControlsStacked(maxWidth)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = YardScapeDesign.spacing.small),
+                horizontalArrangement = Arrangement.spacedBy(YardScapeDesign.spacing.medium),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    event.title,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 17.sp),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    event.dateLabel,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    event.locationLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                if (!narrow) {
+                    Box(modifier = Modifier.width(126.dp)) {
+                        ShopperEventArtwork(
+                            presentation = event.toShopperEventArtworkPresentation(),
+                            height = 106.dp,
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    event.categoryLabels.take(3).forEach { label -> CategoryChip(label) }
+                    Text(
+                        event.title,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 17.sp),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        event.dateLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        event.locationLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        event.categoryLabels.take(3).forEach { label -> CategoryChip(label) }
+                    }
+                    TextButton(
+                        modifier = Modifier.yardScapeInteractiveTarget(),
+                        onClick = onOpen,
+                    ) {
+                        Text(actions.openLabel)
+                    }
                 }
-                TextButton(
-                    modifier = Modifier.yardScapeInteractiveTarget(),
-                    onClick = onOpen,
+                IconButton(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .semantics { contentDescription = actions.saveLabel },
+                    onClick = onSave,
                 ) {
-                    Text(actions.openLabel)
+                    Icon(
+                        imageVector = FavoriteBorderIcon,
+                        contentDescription = null,
+                        tint = if (saved) MaterialTheme.colorScheme.secondary else Clay,
+                    )
                 }
-            }
-            IconButton(
-                modifier = Modifier
-                    .size(48.dp)
-                    .semantics { contentDescription = actions.saveLabel },
-                onClick = onSave,
-            ) {
-                Icon(
-                    imageVector = FavoriteBorderIcon,
-                    contentDescription = null,
-                    tint = if (saved) MaterialTheme.colorScheme.secondary else Clay,
-                )
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.24f))
@@ -876,35 +899,46 @@ private fun CompactMapResultCard(
 }
 
 @Composable
-private fun BrowseMarketplaceHeader(
-    onHostSelected: () -> Unit,
-) {
+private fun BrowseMarketplaceHeader(onHostSelected: () -> Unit) {
     val spacing = YardScapeDesign.spacing
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.large, vertical = spacing.small),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.large, vertical = spacing.small),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = YardScapeConfig.appName,
-                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp),
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Text(
-                text = "Browse sales",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+        val heading: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = YardScapeConfig.appName,
+                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp),
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Text(
+                    text = "Browse sales",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
-        OutlinedButton(
-            modifier = Modifier.yardScapeInteractiveTarget(),
-            shape = MaterialTheme.shapes.extraLarge,
-            onClick = onHostSelected,
-        ) {
-            Text("Host a sale")
+        val hostAction: @Composable () -> Unit = {
+            OutlinedButton(
+                modifier = Modifier.yardScapeInteractiveTarget(),
+                shape = MaterialTheme.shapes.extraLarge,
+                onClick = onHostSelected,
+            ) { Text("Host a sale") }
+        }
+        if (browseControlsStacked(maxWidth)) {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+                heading()
+                hostAction()
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                heading()
+                hostAction()
+            }
         }
     }
 }
@@ -1023,29 +1057,38 @@ private fun BrowseEventActions(
     onOpen: () -> Unit,
     onSave: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(YardScapeDesign.spacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Button(
-            modifier = Modifier
-                .weight(1f)
-                .yardScapeInteractiveTarget()
-                .testTag(YardScapeTestTags.browseEventCard(eventId))
-                .semantics { contentDescription = actions.openLabel },
-            onClick = onOpen,
-        ) {
-            Text(actions.openLabel)
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val openAction: @Composable (Modifier) -> Unit = { actionModifier ->
+            Button(
+                modifier = actionModifier
+                    .yardScapeInteractiveTarget()
+                    .testTag(YardScapeTestTags.browseEventCard(eventId))
+                    .semantics { contentDescription = actions.openLabel },
+                onClick = onOpen,
+            ) { Text(actions.openLabel) }
         }
-        TextButton(
-            modifier = Modifier
-                .weight(1f)
-                .yardScapeInteractiveTarget()
-                .semantics { contentDescription = actions.saveLabel },
-            onClick = onSave,
-        ) {
-            Text(actions.saveLabel)
+        val saveAction: @Composable (Modifier) -> Unit = { actionModifier ->
+            TextButton(
+                modifier = actionModifier
+                    .yardScapeInteractiveTarget()
+                    .semantics { contentDescription = actions.saveLabel },
+                onClick = onSave,
+            ) { Text(actions.saveLabel) }
+        }
+        if (browseControlsStacked(maxWidth)) {
+            Column(verticalArrangement = Arrangement.spacedBy(YardScapeDesign.spacing.small)) {
+                openAction(Modifier.fillMaxWidth())
+                saveAction(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(YardScapeDesign.spacing.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                openAction(Modifier.weight(1f))
+                saveAction(Modifier.weight(1f))
+            }
         }
     }
 }
