@@ -5,6 +5,7 @@ import com.naslabs.yardscape.DevelopmentAuthService
 import com.naslabs.yardscape.domain.EventStatus
 import com.naslabs.yardscape.domain.ExactAddress
 import com.naslabs.yardscape.domain.LocationRevealPolicy
+import com.naslabs.yardscape.domain.LocationRevealDecision
 import com.naslabs.yardscape.domain.LocationVisibility
 import com.naslabs.yardscape.domain.Rsvp
 import com.naslabs.yardscape.domain.RsvpStatus
@@ -111,28 +112,72 @@ internal class PersistentEventRepository(private val config: DatabaseConfig, pri
         }
     }
 
-    /** Lock the event and RSVP through authorization and the protected read, serializing cancellation. */
-    fun exactLocation(eventId: UUID, shopper: UUID, auth: DevelopmentAuthService, token: String): ExactAddress? = transaction { db ->
-        if (auth.authenticatedUser(db, token, true) != shopper) return@transaction null
-        val state = eventState(db, eventId, "SHARE") ?: return@transaction null
+    /** Audit and protected read commit atomically; an audit failure never returns an address. */
+    fun exactLocation(eventId: UUID?, auth: DevelopmentAuthService, token: String?): RevealResult = transaction { db ->
+        val shopper = token?.let { auth.authenticatedUser(db, it, true) }
+        if (shopper == null) {
+            audit(db, eventId, null, "LOCATION_REVEAL_DENIED_NOT_AUTHENTICATED")
+            return@transaction RevealResult.Unauthenticated
+        }
+        if (eventId == null) {
+            audit(db, null, shopper, "LOCATION_REVEAL_DENIED_NOT_FOUND")
+            return@transaction RevealResult.NotFound
+        }
+        val state = eventState(db, eventId, "SHARE")
+        if (state == null) {
+            audit(db, null, shopper, "LOCATION_REVEAL_DENIED_NOT_FOUND")
+            return@transaction RevealResult.NotFound
+        }
         val rsvp = rsvp(db, eventId, shopper, true)
-        if (!LocationRevealPolicy.canRevealExactLocation(
+        val decision = LocationRevealPolicy.decision(
                 eventId.toString(), state.status, state.endsAt, rsvp, now().toEpochMilli(), blocked(db, state.host, shopper),
-            )) return@transaction null
+            )
+        if (decision != LocationRevealDecision.ALLOWED) {
+            val reason = when (decision) {
+                LocationRevealDecision.INACTIVE_EVENT -> "EVENT_INACTIVE"
+                LocationRevealDecision.EXPIRED -> "EXPIRED"
+                LocationRevealDecision.NOT_ACCEPTED -> "NOT_ACCEPTED"
+                LocationRevealDecision.REVOKED -> "REVOKED"
+                LocationRevealDecision.BLOCKED -> "BLOCKED"
+                LocationRevealDecision.ALLOWED -> error("unreachable")
+            }
+            audit(db, eventId, shopper, "LOCATION_REVEAL_DENIED_$reason")
+            return@transaction RevealResult.Unavailable
+        }
         // This is the only repository query that selects protected location columns.
-        db.prepareStatement("""
+        val location = db.prepareStatement("""
             SELECT street_address,unit,city,region,postal_code,access_instructions,
                    ST_Y(precise_geography::geometry) AS latitude, ST_X(precise_geography::geometry) AS longitude
             FROM event_private_locations WHERE event_id = ?
         """.trimIndent()).use { sql ->
             sql.setObject(1, eventId)
             sql.executeQuery().use { rows ->
-                if (!rows.next()) return@transaction null
-                val latitude = (rows.getObject("latitude") as? Number)?.toDouble() ?: return@transaction null
-                val longitude = (rows.getObject("longitude") as? Number)?.toDouble() ?: return@transaction null
-                ExactAddress(rows.getString("street_address"), rows.getString("unit"), rows.getString("city"),
-                    rows.getString("region"), rows.getString("postal_code"), latitude, longitude, rows.getString("access_instructions"))
+                if (!rows.next()) null else {
+                    val latitude = (rows.getObject("latitude") as? Number)?.toDouble()
+                    val longitude = (rows.getObject("longitude") as? Number)?.toDouble()
+                    if (latitude == null || longitude == null) null else ExactAddress(
+                        rows.getString("street_address"), rows.getString("unit"), rows.getString("city"),
+                        rows.getString("region"), rows.getString("postal_code"), latitude, longitude, rows.getString("access_instructions"),
+                    )
+                }
             }
+        }
+        if (location == null) {
+            audit(db, eventId, shopper, "LOCATION_REVEAL_DENIED_LOCATION_UNAVAILABLE")
+            RevealResult.Unavailable
+        } else {
+            audit(db, eventId, shopper, "LOCATION_REVEAL_ALLOWED")
+            RevealResult.Allowed(location)
+        }
+    }
+
+    private fun audit(db: Connection, eventId: UUID?, actor: UUID?, action: String) {
+        db.prepareStatement("""
+            INSERT INTO sensitive_audit_logs (id, actor_user_id, event_id, action_type, request_id)
+            VALUES (?, ?, (SELECT id FROM yard_sale_events WHERE id = ?), ?, ?)
+        """.trimIndent()).use { sql ->
+            sql.setObject(1, UUID.randomUUID()); sql.setObject(2, actor); sql.setObject(3, eventId)
+            sql.setString(4, action); sql.setString(5, UUID.randomUUID().toString()); sql.executeUpdate()
         }
     }
 
@@ -198,4 +243,11 @@ internal class PersistentEventRepository(private val config: DatabaseConfig, pri
             ARRAY(SELECT note FROM event_accessibility_notes a WHERE a.event_id=e.id ORDER BY note) AS accessibility
             FROM yard_sale_events e JOIN event_public_locations l ON l.event_id=e.id"""
     }
+}
+
+internal sealed interface RevealResult {
+    class Allowed(val location: ExactAddress) : RevealResult
+    data object Unauthenticated : RevealResult
+    data object NotFound : RevealResult
+    data object Unavailable : RevealResult
 }

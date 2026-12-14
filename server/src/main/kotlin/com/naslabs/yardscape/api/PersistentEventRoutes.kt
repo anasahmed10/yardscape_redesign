@@ -76,11 +76,12 @@ internal fun Route.persistentEventApi(store: PersistentEventRepository, auth: De
     }
     get("/events/{id}/location") {
         call.noStore()
-        val shopper = call.authenticatedUser(auth) ?: return@get call.unauthorized()
-        val id = call.eventUuid() ?: return@get call.notFound()
-        val location = store.exactLocation(id, shopper, auth, checkNotNull(call.bearerToken()))
-            ?: return@get call.respondText("Location unavailable", status = HttpStatusCode.Forbidden)
-        call.respondJson(location.toProtectedDto().toJson())
+        when (val result = store.exactLocation(call.eventUuid(), auth, call.bearerToken())) {
+            is RevealResult.Allowed -> call.respondJson(result.location.toProtectedDto().toJson())
+            RevealResult.Unauthenticated -> call.unauthorized()
+            RevealResult.NotFound -> call.notFound()
+            RevealResult.Unavailable -> call.respondText("Location unavailable", status = HttpStatusCode.Forbidden)
+        }
     }
 }
 
