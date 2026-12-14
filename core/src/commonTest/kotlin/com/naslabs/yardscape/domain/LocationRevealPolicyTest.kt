@@ -8,6 +8,20 @@ import kotlin.test.assertTrue
 
 class LocationRevealPolicyTest {
     @Test
+    fun revealDecisionClassifiesSafeDenialReasonsWithoutLocationData() {
+        fun decision(status: EventStatus, end: Long, rsvp: Rsvp?, blocked: Boolean = false) =
+            LocationRevealPolicy.decision(EVENT_ID, status, end, rsvp, NOW, blocked)
+
+        assertEquals(LocationRevealDecision.ALLOWED, decision(EventStatus.PUBLISHED, END, acceptedRsvp()))
+        assertEquals(LocationRevealDecision.INACTIVE_EVENT, decision(EventStatus.CANCELLED, END, acceptedRsvp()))
+        assertEquals(LocationRevealDecision.INACTIVE_EVENT, decision(EventStatus.COMPLETED, END, acceptedRsvp()))
+        assertEquals(LocationRevealDecision.EXPIRED, decision(EventStatus.PUBLISHED, NOW, acceptedRsvp()))
+        assertEquals(LocationRevealDecision.NOT_ACCEPTED, decision(EventStatus.PUBLISHED, END, null))
+        assertEquals(LocationRevealDecision.REVOKED, decision(EventStatus.PUBLISHED, END, rsvp(RsvpStatus.ACCEPTED, LocationVisibility.REVOKED)))
+        assertEquals(LocationRevealDecision.EXPIRED, decision(EventStatus.PUBLISHED, END, rsvp(RsvpStatus.ACCEPTED, LocationVisibility.EXPIRED)))
+        assertEquals(LocationRevealDecision.BLOCKED, decision(EventStatus.PUBLISHED, END, acceptedRsvp(), true))
+    }
+    @Test
     fun revealDecisionCanBeMadeWithoutLoadingProtectedLocation() {
         fun allowed(status: EventStatus, end: Long, rsvp: Rsvp?) =
             LocationRevealPolicy.canRevealExactLocation(EVENT_ID, status, end, rsvp, NOW)

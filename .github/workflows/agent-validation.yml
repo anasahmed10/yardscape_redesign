@@ -110,7 +110,7 @@ jobs:
       - name: Exercise persistent authentication lifecycle
         env:
           YARDSCAPE_AUTH_TEST: "1"
-        run: bash ./gradlew --no-daemon :server:test --tests '*DevelopmentAuthIntegrationTest' --tests '*PersistentEventIntegrationTest' --rerun-tasks
+        run: bash ./gradlew --no-daemon :server:test --tests '*DevelopmentAuthIntegrationTest' --tests '*PersistentEventIntegrationTest' --tests '*RevealAuditIntegrationTest' --rerun-tasks
 
   android-debug:
     name: Android debug assembly

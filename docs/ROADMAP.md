@@ -41,6 +41,7 @@ The validated repository methods, DTO boundaries, errors, and privacy invariants
 - A loopback-only fake server authentication foundation and persistent event routes are available for development (see [development authentication](DEVELOPMENT_AUTH.md)); verified delivery, client integration, and production authorization remain follow-up work.
 - Add persistence with PostgreSQL and PostGIS for radius, neighborhood, and map-style searches.
 - The local Flyway runtime, initial schema, and persistent event repository are available (see [local database setup](LOCAL_DATABASE.md)); production access controls remain ahead.
+- Persistent location reveal decisions are written to the internal audit log; production retention, restricted access, and operational review remain follow-up work.
 - Add Ktor Client networking in shared code and replace seeded data with API-backed repositories.
 - Add host RSVP approval mode, attendee caps, RSVP revocation, and exact-address expiry after event end.
 - Add event photo uploads with moderation-ready storage paths.

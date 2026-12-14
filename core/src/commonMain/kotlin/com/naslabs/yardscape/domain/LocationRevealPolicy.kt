@@ -1,5 +1,8 @@
 package com.naslabs.yardscape.domain
 
+/** Safe, address-free decision categories used by both authorization and auditing. */
+enum class LocationRevealDecision { ALLOWED, INACTIVE_EVENT, EXPIRED, NOT_ACCEPTED, REVOKED, BLOCKED }
+
 object LocationRevealPolicy {
     fun canRevealExactLocation(
         event: YardSaleEvent,
@@ -16,13 +19,25 @@ object LocationRevealPolicy {
         rsvp: Rsvp?,
         nowEpochMillis: Long,
         blocked: Boolean = false,
-    ): Boolean =
-        !blocked && status == EventStatus.PUBLISHED &&
-            nowEpochMillis < endsAtEpochMillis &&
-            rsvp != null &&
-            rsvp.eventId == eventId &&
-            rsvp.status == RsvpStatus.ACCEPTED &&
-            rsvp.locationVisibility == LocationVisibility.RSVP_ACCEPTED
+    ): Boolean = decision(eventId, status, endsAtEpochMillis, rsvp, nowEpochMillis, blocked) == LocationRevealDecision.ALLOWED
+
+    fun decision(
+        eventId: String,
+        status: EventStatus,
+        endsAtEpochMillis: Long,
+        rsvp: Rsvp?,
+        nowEpochMillis: Long,
+        blocked: Boolean = false,
+    ): LocationRevealDecision = when {
+        status != EventStatus.PUBLISHED -> LocationRevealDecision.INACTIVE_EVENT
+        nowEpochMillis >= endsAtEpochMillis -> LocationRevealDecision.EXPIRED
+        blocked -> LocationRevealDecision.BLOCKED
+        rsvp == null || rsvp.eventId != eventId -> LocationRevealDecision.NOT_ACCEPTED
+        rsvp.locationVisibility == LocationVisibility.REVOKED -> LocationRevealDecision.REVOKED
+        rsvp.locationVisibility == LocationVisibility.EXPIRED -> LocationRevealDecision.EXPIRED
+        rsvp.status != RsvpStatus.ACCEPTED || rsvp.locationVisibility != LocationVisibility.RSVP_ACCEPTED -> LocationRevealDecision.NOT_ACCEPTED
+        else -> LocationRevealDecision.ALLOWED
+    }
 
     fun exactLocationFor(
         event: YardSaleEvent,
