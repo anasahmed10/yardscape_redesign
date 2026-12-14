@@ -28,6 +28,7 @@ internal fun YardScapeAppShell(
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val marketplaceLayout = browseMarketplaceLayoutFor(maxWidth)
+        val navigationRows = marketplaceNavigationRowsFor(maxWidth)
         val editorialLayout = marketplaceEditorialLayoutFor(maxWidth)
         val contentWidth = when (route) {
             YardScapeRoute.Browse -> 1280.dp
@@ -54,34 +55,36 @@ internal fun YardScapeAppShell(
                     content()
                 }
             }
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                tonalElevation = 0.dp,
-            ) {
-                YardScapePrimaryDestination.entries.forEach { destination ->
-                    NavigationBarItem(
-                        modifier = Modifier
-                            .heightIn(min = 56.dp)
-                            .testTag(YardScapeTestTags.primaryDestination(destination)),
-                        selected = route.primaryDestination == destination,
-                        onClick = { onDestinationSelected(destination) },
-                        icon = {
-                            Icon(
-                                imageVector = navigationIcon(destination),
-                                contentDescription = null,
-                            )
-                        },
-                        label = {
-                            Text(marketplaceNavigationLabelFor(destination, marketplaceLayout))
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.onSecondary,
-                            selectedTextColor = MaterialTheme.colorScheme.secondary,
-                            indicatorColor = MaterialTheme.colorScheme.secondary,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                    )
+            navigationRows.forEach { destinations ->
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 0.dp,
+                ) {
+                    destinations.forEach { destination ->
+                        NavigationBarItem(
+                            modifier = Modifier
+                                .heightIn(min = 56.dp)
+                                .testTag(YardScapeTestTags.primaryDestination(destination)),
+                            selected = route.primaryDestination == destination,
+                            onClick = { onDestinationSelected(destination) },
+                            icon = {
+                                Icon(
+                                    imageVector = navigationIcon(destination),
+                                    contentDescription = null,
+                                )
+                            },
+                            label = {
+                                Text(marketplaceNavigationLabelFor(destination, marketplaceLayout))
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onSecondary,
+                                selectedTextColor = MaterialTheme.colorScheme.secondary,
+                                indicatorColor = MaterialTheme.colorScheme.secondary,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        )
+                    }
                 }
             }
         }
